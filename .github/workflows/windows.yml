@@ -1,0 +1,56 @@
+name: Verify Windows builds
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [first, second]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    outputs:
+      first: ${{ steps.digest.outputs.first }}
+      second: ${{ steps.digest.outputs.second }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.11'
+          architecture: x64
+      - name: Record environment and build
+        run: |
+          "Image $env:ImageOS $env:ImageVersion"
+          python -VV
+          ./build_exe.bat
+      - name: Record SHA-256 digests only
+        id: digest
+        run: |
+          $hashes = foreach ($name in 'FidelityToQFX.exe','YNABReconcile.exe') {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath "dist/$name").Hash
+            "$hash  $name" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append | Out-Host
+            $hash
+          }
+          "${{ matrix.copy }}=$($hashes -join ',')" >> $env:GITHUB_OUTPUT
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require byte-identical outputs on independent runners
+        env:
+          FIRST: ${{ needs.build.outputs.first }}
+          SECOND: ${{ needs.build.outputs.second }}
+        run: |
+          [[ "$FIRST" =~ ^[A-F0-9]{64},[A-F0-9]{64}$ ]]
+          [[ "$FIRST" == "$SECOND" ]]
+          echo "Both Windows executables reproduced exactly." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,34 @@
+# --- Python / environments ---
+__pycache__/
+*.pyc
+venv/
+.venv/
+node_modules/
+# --- Secrets ---
+.env
+secret_key
+# --- Personal data (statements, exports, databases, logs) ---
+instance/
+*.db
+*.db-journal
+*.sqlite
+*.csv
+*.qbo
+*.qfx
+*.ofx
+*.xlsx
+*.xls
+*.pdf
+*.log
+log/
+logs/
+# --- Build output & media ---
+dist/
+build/
+*.spec
+*.mov
+*.mp4
+# --- OS clutter ---
+.DS_Store
+Thumbs.db
+desktop.ini
